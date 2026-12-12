@@ -1181,7 +1181,9 @@
 		"test/fork/pane-min-split-cols.test.ts",
 		"test/fork/session-policy-fields.test.ts",
 		"test/maestro/tracked-runs.test.ts",
-		"test/fork/live-pane-status.test.ts"
+		"test/fork/live-pane-status.test.ts",
+		"test/fork/model-scope-refresh.test.ts",
+		"test/fork/model-substitution.test.ts"
 	],
 	"identity_ledger": "baseline/test-identities.json.gz",
 	"identity_capture": "evidence/baseline-final/baseline.jsonl",

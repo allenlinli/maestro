@@ -84,6 +84,69 @@ export interface ResolvedRuntimePlan {
 		thinking?: ThinkingLevel;
 	};
 	runtimeMismatch?: string;
+	/** weihung fork: the routed model this plan replaces, and why it was dropped. */
+	substitution?: ModelSubstitution;
+}
+
+// pi-herdr-agents extension
+export interface ModelSubstitution {
+	/** The model routing asked for: a task: category's first choice, or the first fallback. */
+	requested: string;
+	/** One clause: why `requested` is not the model this plan runs. */
+	reason: string;
+}
+
+// pi-herdr-agents extension
+/** The one loud line a substituted plan shows in the launch result and the child's pane title. */
+export function formatModelSubstitution(
+	plan: Pick<ResolvedRuntimePlan, "model" | "substitution"> | undefined,
+): string | undefined {
+	if (!plan?.substitution) return undefined;
+	const s = plan.substitution;
+	if (s.requested === plan.model) return undefined;
+	return `⚠ MODEL SUBSTITUTED: requested ${s.requested}, using ${plan.model} (${s.reason})`;
+}
+
+// pi-herdr-agents extension
+/**
+ * The plan a fallback attempt runs, marked as a substitution of the routed
+ * model when an earlier candidate failed or was refused: the reason is the
+ * last failure, on one line.
+ */
+export function fallbackPlan(
+	plans: readonly ResolvedRuntimePlan[],
+	index: number,
+	failures: readonly { model: string; error: string }[],
+): ResolvedRuntimePlan {
+	const plan = plans[index];
+	const first = plans[0];
+	if (index === 0 || !first) return plan;
+	const requested = first.substitution?.requested ?? first.model;
+	if (requested === plan.model) return plan;
+	const last = failures.at(-1);
+	const error = last?.error.replace(/\s+/g, " ").trim() ?? "";
+	const reason = last
+		? `${last.model} failed: ${error.length > 200 ? `${error.slice(0, 199)}…` : error}`
+		: `${first.model} was not used`;
+	return { ...plan, substitution: { requested, reason } };
+}
+
+// pi-herdr-agents extension
+/** Why a routed candidate cannot run in this session, or undefined when it can. */
+function unusableCandidate(
+	reference: string,
+	registry: ModelRegistryAdapter,
+): string | undefined {
+	const parsed = parseExactModelRef(reference);
+	if (!parsed) return `${reference} is not an exact provider/model-id`;
+	const scope = modelScopeOf(registry);
+	if (scope && !scope.includes(reference))
+		return `${reference} is not in this session's enabledModels / --models`;
+	const model = registry.find(parsed.provider, parsed.modelId);
+	if (!model) return `${reference} is not in the model registry`;
+	if (!registry.hasConfiguredAuth(model))
+		return `${reference} has no configured authentication`;
+	return undefined;
 }
 
 export class RuntimeResolutionError extends Error {
@@ -574,6 +637,7 @@ export function resolveRuntimePlans(
 
 	let references: string[];
 	let taskThinking: ThinkingLevel | undefined;
+	let substitution: ModelSubstitution | undefined;
 	const trimmed = selection.value.trim();
 	if (
 		selection.value
@@ -608,11 +672,13 @@ export function resolveRuntimePlans(
 		const candidates = taskPreferences[category as keyof TaskPreferences] ?? [];
 		// SAFETY: category is a configured, parsed task preference key.
 		taskThinking = tasksThinking?.[category as keyof TaskPreferences];
-		references = candidates.filter((candidate) => {
-			const parsed = parseExactModelRef(candidate);
-			const model = parsed && registry.find(parsed.provider, parsed.modelId);
-			return !!model && registry.hasConfiguredAuth(model);
-		});
+		references = candidates.filter(
+			(candidate) => !unusableCandidate(candidate, registry),
+		);
+		// weihung fork: a dropped first choice is said, not silently replaced.
+		const dropped = candidates[0] && unusableCandidate(candidates[0], registry);
+		if (dropped && references.length > 0)
+			substitution = { requested: candidates[0], reason: dropped };
 		if (references.length === 0) {
 			const alternatives = registry
 				.available()
@@ -641,6 +707,7 @@ export function resolveRuntimePlans(
 		),
 	);
 	assertSingleHarness(plans);
+	if (substitution) plans[0] = { ...plans[0], substitution };
 	return plans;
 }
 

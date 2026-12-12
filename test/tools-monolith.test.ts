@@ -1805,6 +1805,10 @@ describe("host adapter migration", () => {
 					modelSource: "request",
 					thinkingSource: "parent",
 					requestedModel: "fake/second",
+					substitution: {
+						requested: "fake/first",
+						reason: "fake/first failed: first account rejected",
+					},
 				});
 
 				await f.finish(second);

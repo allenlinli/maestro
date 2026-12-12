@@ -19,7 +19,7 @@ import { projectActivity } from "../core/activity.js";
 import { markCompletionDetected, markCompleted, markFailed, markDelivery, observeActivity, projectLifecycle, } from "../core/lifecycle.js";
 import { FileWakeRegistry } from "../core/wake.js";
 import { SupervisionCoordinator } from "../core/supervision.js";
-import { AGY_PROVIDER, CODEX_PROVIDER, assertModelInScope, assertSingleHarness, isThinkingLevel, resolveRuntimePlan, resolveRuntimePlans, usedRuntimeModel, } from "../core/routing.js";
+import { AGY_PROVIDER, CODEX_PROVIDER, assertModelInScope, assertSingleHarness, fallbackPlan, isThinkingLevel, resolveRuntimePlan, resolveRuntimePlans, usedRuntimeModel, } from "../core/routing.js";
 import { childModelScope } from "../adapters/pi/launch-command.js";
 import { loadPaneConfig } from "../core/config/pane-config.js";
 import { DelegatedMarkers } from "./delegated-marker.js";
@@ -777,7 +777,8 @@ export function createDefaultRunSession(options, previous) {
                 // A kernel adopted across /reload from before d027daa passes no signal;
                 // it cannot cancel an acquisition, so a never-aborted one stands in.
                 const cancelled = signal ?? new AbortController().signal;
-                const plan = input.plans[index];
+                // weihung fork: a fallback says which routed model it replaces and why.
+                const plan = fallbackPlan(input.plans, index, failures);
                 attempts.push(plan.model);
                 const acquisition = { taskId: input.task.id, suppressed: false };
                 state.pending.add(acquisition);

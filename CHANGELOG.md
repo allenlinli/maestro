@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- The subagent model catalog follows `enabledModels` across `/reload`. Pi resolves a session's model scope only when it creates the session, so a model added to `enabledModels` stayed out of `subagents_list`, its task shortlists and the models `subagent` accepts until pi restarted. A `/reload` that finds `enabledModels` changed since Pi resolved its scope now re-resolves it with Pi's own pattern rules. A scope from `--models`, and a session-only `/scoped-models` pick while the settings are unchanged, stay as Pi has them. The `herdr-agents/config.json` routing is read again at every load, as before.
+- A routed model that is dropped and replaced is said, not swallowed. When a `task:` category's first choice is not in the session's scope, not registered or not authenticated, or a fallback replaces an earlier candidate that failed or was refused, the launch result starts with one line and the child's pane title carries it: `⚠ MODEL SUBSTITUTED: requested <model>, using <model> (<why>)`. The plan's `substitution` field holds the same in the launch details.
+
 ## 0.5.5 (2026-12-12)
 
 ### codex children

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createDefaultRunSession, } from "../../maestro/runtime/index.js";
 import { loadSupervisionConfig } from "../../maestro/core/config/supervision-config.js";
 import { buildAuthenticatedModelCatalog, buildScopedModelCatalog, getAuthenticatedTaskPreferences, isThinkingLevel, } from "../../maestro/core/routing.js";
-import { sessionModelRegistry, sessionScopedModels } from "./model-registry.js";
+import { refreshSessionModelScope, sessionModelRegistry, sessionScopedModels, } from "./model-registry.js";
 import { loadModelConfig } from "../../maestro/core/config/model-config.js";
 import { getAgentConfigDir, getSubagentsConfigDir, getSubagentsConfigExamplePath, getSubagentsConfigPath, } from "./config-path.js";
 import { loadRoleConfig } from "../../maestro/core/config/role-config.js";
@@ -244,7 +244,7 @@ export function createPiExtension(hostOptions) {
         const deferredTools = trackDeferredTools(pi);
         // Capture the UI context for widget updates and restore presentation for
         // subagents whose watchers survived a reload.
-        pi.on("session_start", async (_event, ctx) => {
+        pi.on("session_start", async (event, ctx) => {
             runtime.latestCtx = ctx;
             // Every extension has registered by now, so Pi's tool_search is known.
             deferredTools.ensureReachable();
@@ -257,7 +257,11 @@ export function createPiExtension(hostOptions) {
             }
             // Scoped sessions (--models / enabledModels) advertise only the scoped
             // set: sessionModelRegistry hides out-of-scope models from the catalog
-            // and its task shortlists alike.
+            // and its task shortlists alike. weihung fork: on /reload the scope is
+            // re-resolved from the settings pi just re-read (model-registry.ts).
+            const refreshed = refreshSessionModelScope(pi, ctx, event);
+            if (refreshed)
+                await refreshed;
             const registry = sessionModelRegistry(ctx);
             const scopedModels = sessionScopedModels(ctx, registry);
             const authenticatedTaskPreferences = getAuthenticatedTaskPreferences(registry, modelConfig.tasks);

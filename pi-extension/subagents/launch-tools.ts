@@ -25,6 +25,7 @@ import {
 } from "../../maestro/core/accept.ts";
 import { notifyLaunchRefusal } from "../../maestro/core/specialist-notice.ts";
 import { launchDiagnosticsText } from "./presentation.ts";
+import { formatModelSubstitution } from "../../maestro/core/routing.ts";
 import {
 	encodeHostValue,
 	HOST_ERROR_CHARS,
@@ -297,24 +298,30 @@ export function registerSubagentTool(
 						updateWidget();
 					}
 				});
+				// weihung fork: a substituted model leads the result in one loud line.
+				const substituted = formatModelSubstitution(startedDetails.runtimePlan);
 				return {
 					content: [
 						{
 							type: "text",
-							text: startedDetails.launchFailure
-								? `Sub-agent "${encodeHostValue(params.name)}" launch is uncertain. Its acquired owner remains controlled and supervised until termination is confirmed; no fallback will launch. ${encodeHostValue(startedDetails.launchFailure)} Do not blindly relaunch. A result will be delivered automatically after confirmed termination.`
-								: `Sub-agent "${encodeHostValue(params.name)}" launched and is now running in the background` +
-									(running.worktree
-										? ` in worktree ${encodeHostValue(running.worktree.path, HOST_PATH_CHARS)} on branch ${encodeHostValue(running.worktree.branch)}. `
-										: ". ") +
-									launchDiagnosticsText(
-										running.worktree?.diagnostics,
-										"",
-										" ",
-									) +
-									`Do NOT generate or assume any results — you have no idea what the sub-agent will do or produce. ` +
-									`The results will be delivered to you automatically as a steer message when the sub-agent finishes. ` +
-									`Until then, move on to other work or tell the user you're waiting.`,
+							text:
+								(substituted
+									? `${encodeHostValue(substituted, HOST_ERROR_CHARS)}\n`
+									: "") +
+								(startedDetails.launchFailure
+									? `Sub-agent "${encodeHostValue(params.name)}" launch is uncertain. Its acquired owner remains controlled and supervised until termination is confirmed; no fallback will launch. ${encodeHostValue(startedDetails.launchFailure)} Do not blindly relaunch. A result will be delivered automatically after confirmed termination.`
+									: `Sub-agent "${encodeHostValue(params.name)}" launched and is now running in the background` +
+										(running.worktree
+											? ` in worktree ${encodeHostValue(running.worktree.path, HOST_PATH_CHARS)} on branch ${encodeHostValue(running.worktree.branch)}. `
+											: ". ") +
+										launchDiagnosticsText(
+											running.worktree?.diagnostics,
+											"",
+											" ",
+										) +
+										`Do NOT generate or assume any results — you have no idea what the sub-agent will do or produce. ` +
+										`The results will be delivered to you automatically as a steer message when the sub-agent finishes. ` +
+										`Until then, move on to other work or tell the user you're waiting.`),
 						},
 					],
 					details: startedDetails,

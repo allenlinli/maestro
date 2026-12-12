@@ -3,6 +3,8 @@ import {
 	getSupportedThinkingLevels,
 	type Model,
 } from "@earendil-works/pi-ai";
+import { resolveModelScopeWithDiagnostics } from "@earendil-works/pi-coding-agent";
+import { readGlobalSlot, writeGlobalSlot } from "./state.ts";
 import {
 	createModelRegistryAdapter,
 	MODEL_SCOPE_ENV,
@@ -30,6 +32,116 @@ interface SessionModelContext {
 	scopedModels?: readonly { model: RoutingModel }[];
 }
 
+// weihung fork: the scope follows `enabledModels` across /reload.
+// Pi resolves a session's scope only when it creates the session (startup, new,
+// resume, fork). /reload re-reads settings.json but keeps the old scope, so a
+// model added to `enabledModels` stayed out of the subagent catalog and was
+// refused until pi restarted. Each session_start re-resolves the settings this
+// load sees and keeps the result in a process slot that outlives the reload.
+const SETTINGS_SCOPE_KEY = Symbol.for("pi-herdr-agents/settings-model-scope");
+
+interface SettingsScope {
+	/** The `enabledModels` pi resolved its own scope from, when this process saw it. */
+	piPatterns?: string;
+	/** The scope re-resolved from changed settings, valid while pi's scope is `base`. */
+	override?: { base: string; models: readonly RoutingModel[] };
+}
+
+const refsKey = (scoped: readonly { model: RoutingModel }[] | undefined) =>
+	JSON.stringify(
+		(scoped ?? []).map(({ model }) => `${model.provider}/${model.id}`),
+	);
+
+/** Whether pi took its scope from `--models`, which settings never change. */
+function cliModelScope(argv: readonly string[]): boolean {
+	return argv.some((arg) => arg === "--models" || arg.startsWith("--models="));
+}
+
+/**
+ * Re-resolve this session's scope from the `enabledModels` pi's settings hold
+ * now. On a session pi just created, its own scope is fresh: record the
+ * settings it came from. On /reload, when those settings changed (or this
+ * build never saw them), resolve them with pi's own pattern rules and use that
+ * scope until the session changes its scope itself (/scoped-models). Returns a
+ * promise only when it resolves patterns, so other session starts stay
+ * synchronous.
+ */
+export function refreshSessionModelScope(
+	pi: { getSettings?: () => { enabledModels?: string[] } },
+	ctx: SessionModelContext,
+	event: { reason?: string } | undefined,
+	argv: readonly string[] = process.argv,
+): Promise<void> | undefined {
+	const previous = readGlobalSlot<SettingsScope>(SETTINGS_SCOPE_KEY);
+	let patterns: string[] | undefined;
+	try {
+		if (!pi.getSettings || cliModelScope(argv)) throw new Error("no settings");
+		patterns = pi.getSettings().enabledModels?.filter(Boolean);
+	} catch {
+		// A pi without getSettings, or a --models scope: pi's scope stands.
+		writeGlobalSlot<SettingsScope | undefined>(SETTINGS_SCOPE_KEY, undefined);
+		return undefined;
+	}
+	const key = JSON.stringify(patterns?.length ? patterns : []);
+	if (event?.reason !== "reload") {
+		writeGlobalSlot<SettingsScope>(SETTINGS_SCOPE_KEY, { piPatterns: key });
+		return undefined;
+	}
+	const piPatterns = previous?.piPatterns;
+	if (piPatterns === key || !patterns?.length) {
+		writeGlobalSlot<SettingsScope>(
+			SETTINGS_SCOPE_KEY,
+			piPatterns === key
+				? { piPatterns }
+				: {
+						piPatterns,
+						override: { base: refsKey(ctx.scopedModels), models: [] },
+					},
+		);
+		return undefined;
+	}
+	return overrideFromPatterns(patterns, ctx, piPatterns);
+}
+
+async function overrideFromPatterns(
+	patterns: string[],
+	ctx: SessionModelContext,
+	piPatterns: string | undefined,
+): Promise<void> {
+	const base = refsKey(ctx.scopedModels);
+	let models: RoutingModel[];
+	try {
+		// Pi resolves against its authenticated models; so does this.
+		const runtime = {
+			getAvailable: async () => ctx.modelRegistry.getAvailable?.() ?? [],
+		};
+		// SAFETY: resolveModelScopeWithDiagnostics reads only getAvailable.
+		const resolved = await resolveModelScopeWithDiagnostics(
+			patterns,
+			runtime as never,
+		);
+		models = resolved.scopedModels.map(({ model }) => model);
+	} catch {
+		// An unreadable catalog leaves pi's scope; the next session_start retries.
+		writeGlobalSlot<SettingsScope>(SETTINGS_SCOPE_KEY, { piPatterns });
+		return;
+	}
+	writeGlobalSlot<SettingsScope>(SETTINGS_SCOPE_KEY, {
+		piPatterns,
+		override: { base, models },
+	});
+}
+
+/** The session's own scope: pi's, or the one re-resolved from changed settings. */
+function ownScopedModels(
+	ctx: SessionModelContext,
+): readonly { model: RoutingModel }[] {
+	const override = readGlobalSlot<SettingsScope>(SETTINGS_SCOPE_KEY)?.override;
+	return override && override.base === refsKey(ctx.scopedModels)
+		? override.models.map((model) => ({ model }))
+		: (ctx.scopedModels ?? []);
+}
+
 // Scoped sessions (--models / enabledModels) resolve every model selection —
 // task shortlists, exact refs, fallback alternatives — against the session's
 // scoped set: out-of-scope models are invisible to spawn-time resolution. A
@@ -40,7 +152,7 @@ export function sessionModelRegistry(
 	env: NodeJS.ProcessEnv = process.env,
 ): ModelRegistryAdapter {
 	const registry = wrapPiModelRegistry(ctx.modelRegistry);
-	const ownScope = (ctx.scopedModels ?? []).map(
+	const ownScope = ownScopedModels(ctx).map(
 		({ model }) => `${model.provider}/${model.id}`,
 	);
 	const scope = sessionModelScope(ownScope, env[MODEL_SCOPE_ENV]);
@@ -55,7 +167,7 @@ export function sessionScopedModels(
 	const scope = modelScopeOf(registry);
 	if (!scope) return undefined;
 	const inScope = new Set(scope);
-	const own = (ctx.scopedModels ?? [])
+	const own = ownScopedModels(ctx)
 		.map(({ model }) => model)
 		.filter((model) => inScope.has(`${model.provider}/${model.id}`));
 	// Only an inherited allowlist applies: list what the registry resolves.

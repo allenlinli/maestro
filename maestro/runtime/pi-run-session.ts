@@ -62,6 +62,7 @@ import {
 	CODEX_PROVIDER,
 	assertModelInScope,
 	assertSingleHarness,
+	fallbackPlan,
 	isThinkingLevel,
 	resolveRuntimePlan,
 	resolveRuntimePlans,
@@ -1070,7 +1071,8 @@ export function createDefaultRunSession(
 				// A kernel adopted across /reload from before d027daa passes no signal;
 				// it cannot cancel an acquisition, so a never-aborted one stands in.
 				const cancelled: AbortSignal = signal ?? new AbortController().signal;
-				const plan = input.plans[index];
+				// weihung fork: a fallback says which routed model it replaces and why.
+				const plan = fallbackPlan(input.plans, index, failures);
 				attempts.push(plan.model);
 				const acquisition = { taskId: input.task.id, suppressed: false };
 				state.pending.add(acquisition);

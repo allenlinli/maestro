@@ -9,6 +9,7 @@ import {
 } from "../../core/lifecycle.ts";
 import {
 	assertModelInScope,
+	formatModelSubstitution,
 	type ResolvedRuntimePlan,
 } from "../../core/routing.ts";
 import {
@@ -550,9 +551,14 @@ async function prepareLaunchSurface(
 		return {
 			surface:
 				request.surface ??
-				(await operations.createPane(request.name, resolved.sourceCwd, {
-					signal: request.acquisitionSignal,
-				})),
+				(await operations.createPane(
+					// weihung fork: a substituted model is said in the pane title.
+					[request.name, formatModelSubstitution(request.runtimePlan)]
+						.filter(Boolean)
+						.join(" "),
+					resolved.sourceCwd,
+					{ signal: request.acquisitionSignal },
+				)),
 			targetCwd: resolved.sourceCwd,
 			effectiveAgentDir: resolved.localAgentDir ?? resolved.agentDir,
 			localAgentDir: resolved.localAgentDir,

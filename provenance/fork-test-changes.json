@@ -171,5 +171,10 @@
 		"destination": "test/maestro/pi-run-session.test.ts",
 		"title": "public, control, logical specialist, generation and inbox namespaces remain distinct across actual retries",
 		"reason": "weihung fork: wait until the directory watch delivers before writing a sidecar (macOS FSEvents starts a watch after fs.watch returns and drops earlier changes)"
+	},
+	{
+		"destination": "test/tools-monolith.test.ts",
+		"title": "launches a fallback through the replacement parent after reload in the invocation's",
+		"reason": "weihung fork: a fallback plan names the routed model it replaces and why (runtimePlan.substitution)"
 	}
 ]

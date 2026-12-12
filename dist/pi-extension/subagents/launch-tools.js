@@ -6,6 +6,7 @@ import { SubagentParams, discoverAgentCatalog, missingRoleMessage, formatVisible
 import { acceptLaunchRefusal, normalizeAcceptSpec, } from "../../maestro/core/accept.js";
 import { notifyLaunchRefusal } from "../../maestro/core/specialist-notice.js";
 import { launchDiagnosticsText } from "./presentation.js";
+import { formatModelSubstitution } from "../../maestro/core/routing.js";
 import { encodeHostValue, HOST_ERROR_CHARS, HOST_PATH_CHARS, } from "../../maestro/core/host-text.js";
 import { ROUTINE_TOOL_EXPOSURE } from "./deferred-tools.js";
 import { DELEGATION_DEPTH_ENV, decideDelegation, parseDelegationDepth, } from "../../maestro/core/delegation-depth.js";
@@ -212,20 +213,25 @@ export function registerSubagentTool(pi, { shouldRegister, runtime, updateWidget
                         updateWidget();
                     }
                 });
+                // weihung fork: a substituted model leads the result in one loud line.
+                const substituted = formatModelSubstitution(startedDetails.runtimePlan);
                 return {
                     content: [
                         {
                             type: "text",
-                            text: startedDetails.launchFailure
-                                ? `Sub-agent "${encodeHostValue(params.name)}" launch is uncertain. Its acquired owner remains controlled and supervised until termination is confirmed; no fallback will launch. ${encodeHostValue(startedDetails.launchFailure)} Do not blindly relaunch. A result will be delivered automatically after confirmed termination.`
-                                : `Sub-agent "${encodeHostValue(params.name)}" launched and is now running in the background` +
-                                    (running.worktree
-                                        ? ` in worktree ${encodeHostValue(running.worktree.path, HOST_PATH_CHARS)} on branch ${encodeHostValue(running.worktree.branch)}. `
-                                        : ". ") +
-                                    launchDiagnosticsText(running.worktree?.diagnostics, "", " ") +
-                                    `Do NOT generate or assume any results — you have no idea what the sub-agent will do or produce. ` +
-                                    `The results will be delivered to you automatically as a steer message when the sub-agent finishes. ` +
-                                    `Until then, move on to other work or tell the user you're waiting.`,
+                            text: (substituted
+                                ? `${encodeHostValue(substituted, HOST_ERROR_CHARS)}\n`
+                                : "") +
+                                (startedDetails.launchFailure
+                                    ? `Sub-agent "${encodeHostValue(params.name)}" launch is uncertain. Its acquired owner remains controlled and supervised until termination is confirmed; no fallback will launch. ${encodeHostValue(startedDetails.launchFailure)} Do not blindly relaunch. A result will be delivered automatically after confirmed termination.`
+                                    : `Sub-agent "${encodeHostValue(params.name)}" launched and is now running in the background` +
+                                        (running.worktree
+                                            ? ` in worktree ${encodeHostValue(running.worktree.path, HOST_PATH_CHARS)} on branch ${encodeHostValue(running.worktree.branch)}. `
+                                            : ". ") +
+                                        launchDiagnosticsText(running.worktree?.diagnostics, "", " ") +
+                                        `Do NOT generate or assume any results — you have no idea what the sub-agent will do or produce. ` +
+                                        `The results will be delivered to you automatically as a steer message when the sub-agent finishes. ` +
+                                        `Until then, move on to other work or tell the user you're waiting.`),
                         },
                     ],
                     details: startedDetails,

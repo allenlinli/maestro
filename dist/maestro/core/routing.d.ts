@@ -61,7 +61,26 @@ export interface ResolvedRuntimePlan {
         thinking?: ThinkingLevel;
     };
     runtimeMismatch?: string;
+    /** weihung fork: the routed model this plan replaces, and why it was dropped. */
+    substitution?: ModelSubstitution;
 }
+export interface ModelSubstitution {
+    /** The model routing asked for: a task: category's first choice, or the first fallback. */
+    requested: string;
+    /** One clause: why `requested` is not the model this plan runs. */
+    reason: string;
+}
+/** The one loud line a substituted plan shows in the launch result and the child's pane title. */
+export declare function formatModelSubstitution(plan: Pick<ResolvedRuntimePlan, "model" | "substitution"> | undefined): string | undefined;
+/**
+ * The plan a fallback attempt runs, marked as a substitution of the routed
+ * model when an earlier candidate failed or was refused: the reason is the
+ * last failure, on one line.
+ */
+export declare function fallbackPlan(plans: readonly ResolvedRuntimePlan[], index: number, failures: readonly {
+    model: string;
+    error: string;
+}[]): ResolvedRuntimePlan;
 export declare class RuntimeResolutionError extends Error {
     constructor(message: string);
 }

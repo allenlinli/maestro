@@ -18,7 +18,11 @@ import {
 	getAuthenticatedTaskPreferences,
 	isThinkingLevel,
 } from "../../maestro/core/routing.ts";
-import { sessionModelRegistry, sessionScopedModels } from "./model-registry.ts";
+import {
+	refreshSessionModelScope,
+	sessionModelRegistry,
+	sessionScopedModels,
+} from "./model-registry.ts";
 import { loadModelConfig } from "../../maestro/core/config/model-config.ts";
 import {
 	getAgentConfigDir,
@@ -437,7 +441,7 @@ export function createPiExtension(hostOptions: PiHostOptions) {
 		const deferredTools = trackDeferredTools(pi);
 		// Capture the UI context for widget updates and restore presentation for
 		// subagents whose watchers survived a reload.
-		pi.on("session_start", async (_event, ctx) => {
+		pi.on("session_start", async (event, ctx) => {
 			runtime.latestCtx = ctx;
 			// Every extension has registered by now, so Pi's tool_search is known.
 			deferredTools.ensureReachable();
@@ -450,7 +454,10 @@ export function createPiExtension(hostOptions: PiHostOptions) {
 			}
 			// Scoped sessions (--models / enabledModels) advertise only the scoped
 			// set: sessionModelRegistry hides out-of-scope models from the catalog
-			// and its task shortlists alike.
+			// and its task shortlists alike. weihung fork: on /reload the scope is
+			// re-resolved from the settings pi just re-read (model-registry.ts).
+			const refreshed = refreshSessionModelScope(pi, ctx, event);
+			if (refreshed) await refreshed;
 			const registry = sessionModelRegistry(ctx);
 			const scopedModels = sessionScopedModels(ctx, registry);
 			const authenticatedTaskPreferences = getAuthenticatedTaskPreferences(

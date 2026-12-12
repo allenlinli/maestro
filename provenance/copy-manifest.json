@@ -257,8 +257,8 @@
 			"blob": "16c33eddff2f333e3dfa99031240b105078a6ac1",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch.ts",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision. | Bound writes through project-local trust links to their agent directory. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3).",
-				"blob": "c5317292de1821d0158c7c8a38de7ef7856effa4"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision. | Bound writes through project-local trust links to their agent directory. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: a substituted routed model is said in the child's pane title.",
+				"blob": "6993b46d7f63f529eb6a469606a487463d7c41b8"
 			}
 		},
 		{
@@ -551,8 +551,8 @@
 			"blob": "f9a3c1fee57a589b3c0d6279e8cb9008869efbed",
 			"archive": "provenance/upstream/maestro/core/routing.ts",
 			"owned_change": {
-				"reason": "weihung fork: agy/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy and Pi models. | Report only transcript-observed agy models. | weihung fork: codex/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy, codex and Pi models.",
-				"blob": "20fb6835d841ffccc83bed59856f365dc29d1390"
+				"reason": "weihung fork: agy/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy and Pi models. | Report only transcript-observed agy models. | weihung fork: codex/<model> refs resolve without the Pi registry and scope; a fallback list cannot mix agy, codex and Pi models. | weihung fork: a task: shortlist whose first choice is dropped, or a fallback that replaces an earlier candidate, marks the plan with the requested model and why (formatModelSubstitution).",
+				"blob": "cdad0e2636a327d0e768c9001118c018492b0174"
 			}
 		},
 		{
@@ -712,8 +712,8 @@
 			"archive": "provenance/upstream/maestro/runtime/pi-run-session.ts",
 			"classification": "split",
 			"owned_change": {
-				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr. | Report only transcript-observed agy models. | Adopted kernels acquire agy resumes through the current facade. | Unwrap the legacy model-attempt error for a failed agy resume. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: codex/<model> launches and codex run-file resumes use the codex harness adapter; its last message is the summary; send to a codex child reaches its adapter, which refuses it.",
-				"blob": "67e9a29b4b842cffff7c1365a211cfec2ecb472a"
+				"reason": "#149: the host summary of such an exit appends the relayed exitOutput. | weihung fork: an unconfirmed cancel re-observes (confirmTerminated, no signal) and settles once its pane or process is seen gone (pi-herdr-agents fork 4921564, ec9d0d0) | weihung fork: launch under a kernel adopted across reload that passes no cancel signal (pi-herdr-agents fork 6f530b9) | weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Filter stale model references from the child scope (a588d22). | weihung fork: agy/<model> launches and agy run-file resumes use the agy harness adapter; its report block is the summary; send to an agy child goes through Herdr. | Report only transcript-observed agy models. | Adopted kernels acquire agy resumes through the current facade. | Unwrap the legacy model-attempt error for a failed agy resume. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: codex/<model> launches and codex run-file resumes use the codex harness adapter; its last message is the summary; send to a codex child reaches its adapter, which refuses it. | weihung fork: a fallback attempt runs fallbackPlan, which names the routed model it replaces and the last failure.",
+				"blob": "9324f219fdab60c83e498de58188d4f978a1d85d"
 			}
 		},
 		{
@@ -845,8 +845,8 @@
 			"blob": "eb0f5142908b4dedf0f158b455cde6954ea5a76e",
 			"archive": "provenance/upstream/pi-extension/subagents/extension.ts",
 			"owned_change": {
-				"reason": "Tracked-run snapshot: the subagents extension answers the synchronous pi-herdr-agents:runs:v1 probe with projectTrackedRuns(runningSubagents), registered beside the child-busy listener and removed at session_shutdown like it. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3).",
-				"blob": "ded9d2e5489f4a147ab4bc08ce3e186ef6338025"
+				"reason": "Tracked-run snapshot: the subagents extension answers the synchronous pi-herdr-agents:runs:v1 probe with projectTrackedRuns(runningSubagents), registered beside the child-busy listener and removed at session_shutdown like it. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: session_start re-resolves the model scope from the settings /reload re-read before rebuilding the catalog.",
+				"blob": "06c30f5307d45b2996c3186f67f8d304b28574d2"
 			}
 		},
 		{
@@ -855,7 +855,11 @@
 			"destination": "pi-extension/subagents/launch-tools.ts",
 			"blob": "264d47a04c96858dcccb09c1be49439d4356947b",
 			"archive": "provenance/upstream/pi-extension/subagents/launch-tools.ts",
-			"classification": "split"
+			"classification": "split",
+			"owned_change": {
+				"reason": "weihung fork: a substituted model leads the launch result in one loud line.",
+				"blob": "6c21a0e3140ed9ba6f636ad7de9aa9e51a23ecc4"
+			}
 		},
 		{
 			"kind": "copy",
@@ -873,7 +877,11 @@
 			"source": "pi-extension/subagents/model-registry.ts",
 			"destination": "pi-extension/subagents/model-registry.ts",
 			"blob": "9abd8b642be128b58237bca96027d037519bffbe",
-			"archive": "provenance/upstream/pi-extension/subagents/model-registry.ts"
+			"archive": "provenance/upstream/pi-extension/subagents/model-registry.ts",
+			"owned_change": {
+				"reason": "weihung fork: the session scope follows enabledModels across /reload (refreshSessionModelScope).",
+				"blob": "4b3c21bea0d144c2e8e5c8012d9a186f7ad496c8"
+			}
 		},
 		{
 			"kind": "copy",

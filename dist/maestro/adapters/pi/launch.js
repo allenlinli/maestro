@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, win32 } from "node:path";
 import { homedir } from "node:os";
 import { getSubagentActivityFile } from "./activity-file.js";
 import { createLifecycle, } from "../../core/lifecycle.js";
-import { assertModelInScope, } from "../../core/routing.js";
+import { assertModelInScope, formatModelSubstitution, } from "../../core/routing.js";
 import { DECLARED_SKILLS_ENV, formatDeclaredSkillsEnv, parseDeclaredSkills, } from "../../core/declared-skills.js";
 import { shellQuote } from "../../core/shell.js";
 import { ACCEPT_FILE_ENV } from "../../core/accept.js";
@@ -268,9 +268,11 @@ async function prepareLaunchSurface(resolved, operations) {
     if (!request.worktree) {
         return {
             surface: request.surface ??
-                (await operations.createPane(request.name, resolved.sourceCwd, {
-                    signal: request.acquisitionSignal,
-                })),
+                (await operations.createPane(
+                // weihung fork: a substituted model is said in the pane title.
+                [request.name, formatModelSubstitution(request.runtimePlan)]
+                    .filter(Boolean)
+                    .join(" "), resolved.sourceCwd, { signal: request.acquisitionSignal })),
             targetCwd: resolved.sourceCwd,
             effectiveAgentDir: resolved.localAgentDir ?? resolved.agentDir,
             localAgentDir: resolved.localAgentDir,
