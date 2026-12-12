@@ -334,7 +334,9 @@ export function summaryMessage(result, name, kind) {
 }
 export function resolveResultPresentation(result, name, runtimeMismatch) {
     const attempted = result.fallbackAttempts ?? [];
-    const requestedModel = attempted[0] ??
+    // weihung fork: a substituted plan keeps the model routing asked for.
+    const requestedModel = result.runtimePlan?.substitution?.requested ??
+        attempted[0] ??
         result.runtimePlan?.requestedModel ??
         result.runtimePlan?.model;
     // The observed model comes from the child's transcript.

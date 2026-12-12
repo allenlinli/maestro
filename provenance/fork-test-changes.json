@@ -175,6 +175,11 @@
 	{
 		"destination": "test/tools-monolith.test.ts",
 		"title": "launches a fallback through the replacement parent after reload in the invocation's",
-		"reason": "weihung fork: a fallback plan names the routed model it replaces and why (runtimePlan.substitution)"
+		"reason": "weihung fork: a fallback plan names the routed model it replaces and why (runtimePlan.substitution); the parent hears it in a subagent_status line when the fallback starts"
+	},
+	{
+		"destination": "test/tools-monolith.test.ts",
+		"title": "waits for the replacement session before preparing a fallback whose model errors in a reload gap",
+		"reason": "weihung fork: a fallback that starts after the launch returned tells the parent its model substitution (subagent_status)"
 	}
 ]

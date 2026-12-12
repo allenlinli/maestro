@@ -265,14 +265,17 @@ function resolveLaunchRequest(request) {
 }
 async function prepareLaunchSurface(resolved, operations) {
     const { request } = resolved;
+    // weihung fork: a substituted model is said in the pane title. A pane the
+    // caller created keeps its own title.
+    const paneName = [request.name, formatModelSubstitution(request.runtimePlan)]
+        .filter(Boolean)
+        .join(" ");
     if (!request.worktree) {
         return {
             surface: request.surface ??
-                (await operations.createPane(
-                // weihung fork: a substituted model is said in the pane title.
-                [request.name, formatModelSubstitution(request.runtimePlan)]
-                    .filter(Boolean)
-                    .join(" "), resolved.sourceCwd, { signal: request.acquisitionSignal })),
+                (await operations.createPane(paneName, resolved.sourceCwd, {
+                    signal: request.acquisitionSignal,
+                })),
             targetCwd: resolved.sourceCwd,
             effectiveAgentDir: resolved.localAgentDir ?? resolved.agentDir,
             localAgentDir: resolved.localAgentDir,
@@ -300,7 +303,7 @@ async function prepareLaunchSurface(resolved, operations) {
     });
     let created;
     try {
-        created = await operations.createWorktree(request.name, provisionCwd, request.worktree.branch, baseSha, { signal: request.acquisitionSignal });
+        created = await operations.createWorktree(paneName, provisionCwd, request.worktree.branch, baseSha, { signal: request.acquisitionSignal });
     }
     catch (error) {
         const failedManifest = {

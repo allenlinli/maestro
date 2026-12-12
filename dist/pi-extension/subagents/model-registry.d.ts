@@ -11,9 +11,10 @@ interface SessionModelContext {
  * now. On a session pi just created, its own scope is fresh: record the
  * settings it came from. On /reload, when those settings changed (or this
  * build never saw them), resolve them with pi's own pattern rules and use that
- * scope until the session changes its scope itself (/scoped-models). Returns a
- * promise only when it resolves patterns, so other session starts stay
- * synchronous.
+ * scope until the session changes its scope itself (/scoped-models); such a
+ * pick then stands through later reloads until the settings change again.
+ * Returns a promise only when it resolves patterns, so other session starts
+ * stay synchronous.
  */
 export declare function refreshSessionModelScope(pi: {
     getSettings?: () => {

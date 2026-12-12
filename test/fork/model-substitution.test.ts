@@ -3,6 +3,7 @@
 // said in one loud line, in the launch result and in the child's pane title.
 import "../isolated-agent-dir.ts";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { it } from "node:test";
 import {
 	formatModelSubstitution,
@@ -11,7 +12,16 @@ import {
 	type ModelRegistryAdapter,
 } from "../../maestro/core/routing.ts";
 import { createLaunchPlanner } from "../../pi-extension/subagents/launch.ts";
-import { registerSubagentTool } from "../../pi-extension/subagents/launch-tools.ts";
+import {
+	announceFallbackSubstitution,
+	registerSubagentTool,
+} from "../../pi-extension/subagents/launch-tools.ts";
+import {
+	renderParentMessage,
+	resolveResultPresentation,
+} from "../../pi-extension/subagents/presentation.ts";
+import { createDefaultRunSession } from "../../maestro/runtime/index.ts";
+import { createWorktreeOperations } from "../../maestro/runtime/worktree-operations.ts";
 import { createMockExtensionApi } from "../helpers/mock-extension-api.ts";
 import { fixture } from "./pi-run-session-fixture.ts";
 
@@ -156,3 +166,148 @@ it("a fallback that replaces a refused first candidate says so in the pane title
 		);
 		f.complete(record);
 	}));
+
+it(
+	"a worktree child's pane label carries the substitution line",
+	{ skip: process.platform === "win32" },
+	() =>
+		fixture(async (f) => {
+			const git = (args: string[]) =>
+				execFileSync("git", args, { cwd: f.dir, stdio: "pipe" });
+			git(["init", "-q", "-b", "main"]);
+			git([
+				"-c",
+				"user.name=t",
+				"-c",
+				"user.email=t@example.invalid",
+				"-c",
+				"commit.gpgsign=false",
+				"commit",
+				"-q",
+				"--allow-empty",
+				"-m",
+				"base",
+			]);
+			const worktreeOps = createWorktreeOperations();
+			worktreeOps.seedProjectPackages = async () => [];
+			f.options.infrastructure!.worktreeOperations = worktreeOps;
+			const session = createDefaultRunSession(f.options);
+			try {
+				const labels: string[] = [];
+				const pane = f.provider.createSurface({ name: "seed", cwd: f.dir });
+				f.operations.createWorktree = (label, _cwd, branch) => {
+					labels.push(label);
+					return { path: f.dir, branch, workspaceId: "w", paneId: pane };
+				};
+				const input = f.input("wt");
+				input.task.worktree = { branch: "wt" };
+				input.plans = [
+					{
+						...input.plans[0],
+						substitution: {
+							requested: "test/out",
+							reason: "test/out is not in the model registry",
+						},
+					},
+				];
+				await session.spawnPi(input);
+				assert.deepEqual(labels, [
+					"child ⚠ MODEL SUBSTITUTED: requested test/out, using test/one (test/out is not in the model registry)",
+				]);
+			} finally {
+				await session.shutdown("quit");
+			}
+		}),
+);
+
+it("the completion names the model routing asked for, not its substitute, as requested", () => {
+	const message = resolveResultPresentation(
+		{
+			exitCode: 0,
+			elapsed: 3,
+			summary: "done",
+			summarySource: "host",
+			fallbackAttempts: ["test/one"],
+			runtimePlan: {
+				provider: "test",
+				modelId: "one",
+				model: "test/one",
+				thinking: "high",
+				modelSource: "request",
+				thinkingSource: "parent",
+				substitution: {
+					requested: "test/out",
+					reason: "test/out is not in the model registry",
+				},
+			},
+		},
+		"builder",
+	);
+	const text = renderParentMessage(message);
+	assert.match(text, /Requested model: test\/out/);
+	assert.match(text, /Model used: test\/one/);
+});
+
+it("a fallback that starts after the launch returned tells the parent in one line", () => {
+	const sent: {
+		message: {
+			customType: string;
+			content: string;
+			details: { lines: string[] };
+		};
+		options: { triggerTurn?: boolean };
+	}[] = [];
+	const api = {
+		sendMessage: (message: never, options: { triggerTurn?: boolean }) =>
+			sent.push({ message, options }),
+	};
+	const plan = {
+		provider: "test",
+		modelId: "one",
+		model: "test/one",
+		thinking: "high",
+		modelSource: "request",
+		thinkingSource: "parent",
+	} as const;
+	const next = {
+		...plan,
+		modelId: "two",
+		model: "test/two",
+		substitution: {
+			requested: "test/one",
+			reason: "test/one failed: account rejected",
+		},
+	};
+	assert.equal(
+		announceFallbackSubstitution(api, undefined, {
+			name: "builder",
+			runtimePlan: next,
+		}),
+		false,
+		"a first attempt is announced by the launch result",
+	);
+	assert.equal(
+		announceFallbackSubstitution(
+			api,
+			{ runtimePlan: next },
+			{ name: "builder", runtimePlan: next },
+		),
+		false,
+		"the same model is no fallback",
+	);
+	assert.equal(
+		announceFallbackSubstitution(
+			api,
+			{ runtimePlan: plan },
+			{ name: "builder", runtimePlan: next },
+		),
+		true,
+	);
+	assert.equal(sent.length, 1);
+	const line =
+		"⚠ MODEL SUBSTITUTED: requested test/one, using test/two (test/one failed: account rejected)";
+	assert.equal(sent[0].message.customType, "subagent_status");
+	assert.ok(sent[0].message.content.includes(line), sent[0].message.content);
+	assert.deepEqual(sent[0].message.details.lines, [`builder: ${line}`]);
+	assert.deepEqual(sent[0].options, { triggerTurn: false });
+});

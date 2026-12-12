@@ -29,7 +29,7 @@ import { createLaunchPlanner } from "./launch.js";
 import { registerWorktreeTools, registerWorktreeCommand, } from "./worktree-tools.js";
 import { registerTaskModelTool, registerTaskModelInit } from "./task-models.js";
 import { registerControlTools } from "./control-tools.js";
-import { registerSubagentTool, registerResumeTool, registerSubagentCommand, } from "./launch-tools.js";
+import { announceFallbackSubstitution, registerSubagentTool, registerResumeTool, registerSubagentCommand, } from "./launch-tools.js";
 export { hasWorkingSubagents, shouldDeliverSubagentCompletion, selectCompletionApi, };
 export function shouldPreserveSubagentsOnShutdown(reason) {
     return (reason === "reload" ||
@@ -160,6 +160,9 @@ export function createPiExtension(hostOptions) {
             },
             hooks: {
                 onSpawned(record) {
+                    // weihung fork: a replacement attempt that runs another model is
+                    // said to the parent (the launch result said a first attempt's).
+                    announceFallbackSubstitution(runtime.liveApi, runningSubagents.get(record.id), record);
                     runningSubagents.set(record.id, record);
                     runtime.persistentReservations?.delete(record.id);
                     startWidgetRefresh();

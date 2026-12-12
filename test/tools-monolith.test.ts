@@ -1600,13 +1600,22 @@ describe("host adapter migration", () => {
 			await f.finish(second);
 			await until(
 				f,
-				() => replacement.sentMessages.length > 0,
+				() => replacement.sentMessages.length > 1,
 				"the fallback result delivery",
 			);
 			await f.turn();
 			assert.equal(f.mock.sentMessages.length, 0);
-			assert.equal(replacement.sentMessages.length, 1);
-			const details = replacement.sentMessages[0].message.details;
+			assert.equal(replacement.sentMessages.length, 2);
+			// weihung fork: the fallback's model substitution is said when it starts.
+			assert.equal(
+				replacement.sentMessages[0].message.customType,
+				"subagent_status",
+			);
+			assert.match(
+				replacement.sentMessages[0].message.content,
+				/⚠ MODEL SUBSTITUTED: requested fake\/first, using fake\/second/,
+			);
+			const details = replacement.sentMessages[1].message.details;
 			assert.equal(details.errorMessage, undefined);
 			assert.deepEqual(details.fallbackAttempts, ["fake/first", "fake/second"]);
 			assert.deepEqual(details.fallbackFailures, [
@@ -1813,8 +1822,13 @@ describe("host adapter migration", () => {
 
 				await f.finish(second);
 				assert.equal(f.mock.sentMessages.length, 0);
-				assert.equal(replacement.sentMessages.length, 1);
-				const details = replacement.sentMessages[0].message.details;
+				// weihung fork: a status line said the substitution when it started.
+				assert.equal(replacement.sentMessages.length, 2);
+				assert.equal(
+					replacement.sentMessages[0].message.customType,
+					"subagent_status",
+				);
+				const details = replacement.sentMessages[1].message.details;
 				assert.equal(details.errorMessage, undefined);
 				assert.deepEqual(details.fallbackAttempts, [
 					"fake/first",

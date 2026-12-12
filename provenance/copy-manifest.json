@@ -257,8 +257,8 @@
 			"blob": "16c33eddff2f333e3dfa99031240b105078a6ac1",
 			"archive": "provenance/upstream/maestro/adapters/pi/launch.ts",
 			"owned_change": {
-				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision. | Bound writes through project-local trust links to their agent directory. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: a substituted routed model is said in the child's pane title.",
-				"blob": "6993b46d7f63f529eb6a469606a487463d7c41b8"
+				"reason": "weihung fork: solutionSpace subagent param reaches the child as PI_SUBAGENT_SOLUTION_SPACE (pi-herdr-agents fork 5170115) | weihung fork: capture a worktree child's process identity on macOS (ps/sysctl probe chosen by platform; a restarted capture reports the earlier failure; transient host reads retried) (pi-herdr-agents fork 8921a55, ec9d0d0) | weihung fork: seed installed project packages (.pi/npm, .pi/git) into new managed worktrees (pi-herdr-agents fork f16666b) | weihung fork: resume passes the launch's saved system prompt (append or replace) again (pi-herdr-agents fork 798f07a) | Seed in the actual child cwd and preserve a tracked package .gitignore. | Validate, persist and apply prompt isolation at launch, rejecting forks before acquisition. | Set PIFY_TRUST_PROJECT from the remembered project-memory consent. | Record Pi project trust for the launched cwd and relay the decision. | Bound writes through project-local trust links to their agent directory. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: a substituted routed model is said in the child's pane title and a worktree child's label.",
+				"blob": "fef7f3c84e237338c8c6ea6cc19c976698537d94"
 			}
 		},
 		{
@@ -845,8 +845,8 @@
 			"blob": "eb0f5142908b4dedf0f158b455cde6954ea5a76e",
 			"archive": "provenance/upstream/pi-extension/subagents/extension.ts",
 			"owned_change": {
-				"reason": "Tracked-run snapshot: the subagents extension answers the synchronous pi-herdr-agents:runs:v1 probe with projectTrackedRuns(runningSubagents), registered beside the child-busy listener and removed at session_shutdown like it. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: session_start re-resolves the model scope from the settings /reload re-read before rebuilding the catalog.",
-				"blob": "06c30f5307d45b2996c3186f67f8d304b28574d2"
+				"reason": "Tracked-run snapshot: the subagents extension answers the synchronous pi-herdr-agents:runs:v1 probe with projectTrackedRuns(runningSubagents), registered beside the child-busy listener and removed at session_shutdown like it. | Pass the role-pack discovery hook through to resume so it can read the named role (0.5.3). | weihung fork: session_start re-resolves the model scope from the settings /reload re-read before rebuilding the catalog. | weihung fork: onSpawned announces a replacement attempt's substituted model (announceFallbackSubstitution).",
+				"blob": "fac429b928b0f31b2e19d333622f44217c24ec01"
 			}
 		},
 		{
@@ -857,8 +857,8 @@
 			"archive": "provenance/upstream/pi-extension/subagents/launch-tools.ts",
 			"classification": "split",
 			"owned_change": {
-				"reason": "weihung fork: a substituted model leads the launch result in one loud line.",
-				"blob": "6c21a0e3140ed9ba6f636ad7de9aa9e51a23ecc4"
+				"reason": "weihung fork: a substituted model leads the launch result in one loud line. | weihung fork: announceFallbackSubstitution tells the parent when a fallback after the launch runs another model.",
+				"blob": "4ca64de42404a6b0fdbaedbdc8a894d2f3202c2b"
 			}
 		},
 		{
@@ -880,7 +880,7 @@
 			"archive": "provenance/upstream/pi-extension/subagents/model-registry.ts",
 			"owned_change": {
 				"reason": "weihung fork: the session scope follows enabledModels across /reload (refreshSessionModelScope).",
-				"blob": "4b3c21bea0d144c2e8e5c8012d9a186f7ad496c8"
+				"blob": "39f86aba30d80b387f679f8ee0d74a6f78f8bf08"
 			}
 		},
 		{
@@ -911,8 +911,8 @@
 			"blob": "529179ef4077c7d32852aeb5d1d136032f59d4d6",
 			"archive": "provenance/upstream/pi-extension/subagents/presentation.ts",
 			"owned_change": {
-				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Report only transcript-observed agy models.",
-				"blob": "6bb8788bcd0f9026b3544a866a94399c84dd76d5"
+				"reason": "weihung fork: correlate subagent launches and outcome rows with the caller’s work item and session | weihung fork: a run's end names its run id, a ping its elapsed, and every spawned attempt (model, session file, elapsed) for spend booking | Report only transcript-observed agy models. | weihung fork: the completion's Requested model prefers the plan's substitution.requested.",
+				"blob": "b6607c4e7a6f7ae689d47dc0227697900e8f68ed"
 			}
 		},
 		{

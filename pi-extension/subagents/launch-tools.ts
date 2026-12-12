@@ -24,8 +24,15 @@ import {
 	normalizeAcceptSpec,
 } from "../../maestro/core/accept.ts";
 import { notifyLaunchRefusal } from "../../maestro/core/specialist-notice.ts";
-import { launchDiagnosticsText } from "./presentation.ts";
-import { formatModelSubstitution } from "../../maestro/core/routing.ts";
+import {
+	hostLine,
+	launchDiagnosticsText,
+	sendParentMessage,
+} from "./presentation.ts";
+import {
+	formatModelSubstitution,
+	type ResolvedRuntimePlan,
+} from "../../maestro/core/routing.ts";
 import {
 	encodeHostValue,
 	HOST_ERROR_CHARS,
@@ -90,6 +97,42 @@ interface LaunchToolDeps {
 }
 
 /** The subagent launch tool. */
+// weihung fork: a fallback that starts after the launch returned is said to
+// the parent in one line; the launch result already said a first attempt's.
+/** Tell the parent that a replacement attempt runs another model; false when there is nothing to say. */
+export function announceFallbackSubstitution(
+	api: Pick<ExtensionAPI, "sendMessage"> | undefined,
+	previous: { runtimePlan?: ResolvedRuntimePlan } | undefined,
+	record: { name: string; runtimePlan?: ResolvedRuntimePlan },
+): boolean {
+	const line = formatModelSubstitution(record.runtimePlan);
+	if (
+		!api ||
+		!previous ||
+		!line ||
+		previous.runtimePlan?.model === record.runtimePlan?.model
+	)
+		return false;
+	sendParentMessage(
+		api,
+		"subagent_status",
+		{
+			head: [
+				[hostLine`Sub-agent "${record.name}" started a fallback. ${line}`],
+			],
+		},
+		{
+			lines: [
+				`${encodeHostValue(record.name)}: ${encodeHostValue(line, HOST_ERROR_CHARS)}`,
+			],
+			overflow: 0,
+			substitution: record.runtimePlan?.substitution,
+		},
+		{ triggerTurn: false },
+	);
+	return true;
+}
+
 export function registerSubagentTool(
 	pi: ExtensionAPI,
 	{

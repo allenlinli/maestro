@@ -20,14 +20,33 @@ const refsKey = (scoped) => JSON.stringify((scoped ?? []).map(({ model }) => `${
 function cliModelScope(argv) {
     return argv.some((arg) => arg === "--models" || arg.startsWith("--models="));
 }
+function overrideApplies(override, ctx) {
+    if (!override)
+        return false;
+    const live = ctx.scopedModels;
+    return (override.base === refsKey(live) &&
+        (override.baseRef === undefined || override.baseRef === live));
+}
+function newOverride(ctx, patterns, models) {
+    const live = ctx.scopedModels;
+    // A getter that returns a fresh copy each read cannot tell picks apart.
+    const stable = live !== undefined && ctx.scopedModels === live;
+    return {
+        patterns,
+        base: refsKey(live),
+        ...(stable && { baseRef: live }),
+        models,
+    };
+}
 /**
  * Re-resolve this session's scope from the `enabledModels` pi's settings hold
  * now. On a session pi just created, its own scope is fresh: record the
  * settings it came from. On /reload, when those settings changed (or this
  * build never saw them), resolve them with pi's own pattern rules and use that
- * scope until the session changes its scope itself (/scoped-models). Returns a
- * promise only when it resolves patterns, so other session starts stay
- * synchronous.
+ * scope until the session changes its scope itself (/scoped-models); such a
+ * pick then stands through later reloads until the settings change again.
+ * Returns a promise only when it resolves patterns, so other session starts
+ * stay synchronous.
  */
 export function refreshSessionModelScope(pi, ctx, event, argv = process.argv) {
     const previous = readGlobalSlot(SETTINGS_SCOPE_KEY);
@@ -48,19 +67,26 @@ export function refreshSessionModelScope(pi, ctx, event, argv = process.argv) {
         return undefined;
     }
     const piPatterns = previous?.piPatterns;
-    if (piPatterns === key || !patterns?.length) {
-        writeGlobalSlot(SETTINGS_SCOPE_KEY, piPatterns === key
-            ? { piPatterns }
-            : {
-                piPatterns,
-                override: { base: refsKey(ctx.scopedModels), models: [] },
-            });
+    if (piPatterns === key) {
+        writeGlobalSlot(SETTINGS_SCOPE_KEY, { piPatterns });
         return undefined;
     }
-    return overrideFromPatterns(patterns, ctx, piPatterns);
+    const prior = previous?.override;
+    // Same settings as the last refresh, but the session picked its own scope
+    // since: the pick stands, and the record stays for the next reload.
+    if (prior && prior.patterns === key && !overrideApplies(prior, ctx))
+        return undefined;
+    if (!patterns?.length) {
+        writeGlobalSlot(SETTINGS_SCOPE_KEY, {
+            piPatterns,
+            override: newOverride(ctx, key, []),
+        });
+        return undefined;
+    }
+    return overrideFromPatterns(patterns, key, ctx, piPatterns);
 }
-async function overrideFromPatterns(patterns, ctx, piPatterns) {
-    const base = refsKey(ctx.scopedModels);
+async function overrideFromPatterns(patterns, key, ctx, piPatterns) {
+    const pending = newOverride(ctx, key, []);
     let models;
     try {
         // Pi resolves against its authenticated models; so does this.
@@ -78,13 +104,13 @@ async function overrideFromPatterns(patterns, ctx, piPatterns) {
     }
     writeGlobalSlot(SETTINGS_SCOPE_KEY, {
         piPatterns,
-        override: { base, models },
+        override: { ...pending, models },
     });
 }
 /** The session's own scope: pi's, or the one re-resolved from changed settings. */
 function ownScopedModels(ctx) {
     const override = readGlobalSlot(SETTINGS_SCOPE_KEY)?.override;
-    return override && override.base === refsKey(ctx.scopedModels)
+    return overrideApplies(override, ctx)
         ? override.models.map((model) => ({ model }))
         : (ctx.scopedModels ?? []);
 }

@@ -119,6 +119,42 @@ describe("subagent model scope refresh", () => {
 		assert.deepEqual(scopeOf(ctx), ["p/other"]);
 	});
 
+	it("keeps a session-only /scoped-models pick across a later /reload with the same settings", async () => {
+		const ctx = { modelRegistry, scopedModels: scoped("old") };
+		await refreshSessionModelScope(
+			settings(["p/old"]),
+			ctx,
+			{ reason: "startup" },
+			[],
+		);
+		const changed = settings(["p/old", "p/new"]);
+		await refreshSessionModelScope(changed, ctx, { reason: "reload" }, []);
+		assert.deepEqual(scopeOf(ctx), ["p/new", "p/old"]);
+		// /scoped-models picks p/other for this session only; settings stay the same.
+		ctx.scopedModels = scoped("other");
+		await refreshSessionModelScope(changed, ctx, { reason: "reload" }, []);
+		assert.deepEqual(scopeOf(ctx), ["p/other"]);
+	});
+
+	it("honours a session pick equal to the scope the override replaced, such as all models", async () => {
+		// Started unscoped; the boss then scopes the settings and reloads.
+		const ctx = { modelRegistry, scopedModels: scoped() };
+		await refreshSessionModelScope(
+			settings(undefined),
+			ctx,
+			{ reason: "startup" },
+			[],
+		);
+		const changed = settings(["p/old"]);
+		await refreshSessionModelScope(changed, ctx, { reason: "reload" }, []);
+		assert.deepEqual(scopeOf(ctx), ["p/old"]);
+		// /scoped-models "all models": pi sets a new empty scope.
+		ctx.scopedModels = scoped();
+		assert.equal(scopeOf(ctx), undefined);
+		await refreshSessionModelScope(changed, ctx, { reason: "reload" }, []);
+		assert.equal(scopeOf(ctx), undefined);
+	});
+
 	it("leaves a --models scope to pi", async () => {
 		const ctx = { modelRegistry, scopedModels: scoped("old") };
 		await refreshSessionModelScope(

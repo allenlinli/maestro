@@ -5,8 +5,8 @@ import { awaitLiveContext, bindLiveApi, } from "./state.js";
 import { SubagentParams, discoverAgentCatalog, missingRoleMessage, formatVisibleAgentDefinitions, formatAgentDiagnostics, resolveEffectivePersistent, resolveEffectiveAutoExit, loadAgentDefaults, } from "./catalog.js";
 import { acceptLaunchRefusal, normalizeAcceptSpec, } from "../../maestro/core/accept.js";
 import { notifyLaunchRefusal } from "../../maestro/core/specialist-notice.js";
-import { launchDiagnosticsText } from "./presentation.js";
-import { formatModelSubstitution } from "../../maestro/core/routing.js";
+import { hostLine, launchDiagnosticsText, sendParentMessage, } from "./presentation.js";
+import { formatModelSubstitution, } from "../../maestro/core/routing.js";
 import { encodeHostValue, HOST_ERROR_CHARS, HOST_PATH_CHARS, } from "../../maestro/core/host-text.js";
 import { ROUTINE_TOOL_EXPOSURE } from "./deferred-tools.js";
 import { DELEGATION_DEPTH_ENV, decideDelegation, parseDelegationDepth, } from "../../maestro/core/delegation-depth.js";
@@ -39,6 +39,29 @@ function muxUnavailableResult(runtime) {
     };
 }
 /** The subagent launch tool. */
+// weihung fork: a fallback that starts after the launch returned is said to
+// the parent in one line; the launch result already said a first attempt's.
+/** Tell the parent that a replacement attempt runs another model; false when there is nothing to say. */
+export function announceFallbackSubstitution(api, previous, record) {
+    const line = formatModelSubstitution(record.runtimePlan);
+    if (!api ||
+        !previous ||
+        !line ||
+        previous.runtimePlan?.model === record.runtimePlan?.model)
+        return false;
+    sendParentMessage(api, "subagent_status", {
+        head: [
+            [hostLine `Sub-agent "${record.name}" started a fallback. ${line}`],
+        ],
+    }, {
+        lines: [
+            `${encodeHostValue(record.name)}: ${encodeHostValue(line, HOST_ERROR_CHARS)}`,
+        ],
+        overflow: 0,
+        substitution: record.runtimePlan?.substitution,
+    }, { triggerTurn: false });
+    return true;
+}
 export function registerSubagentTool(pi, { shouldRegister, runtime, updateWidget, subagentRoutingGuidelines, renderers, persistentCapacityError, resolveSubagentRuntimePlans, normalizePiAttempt, spawningConfig, }) {
     const runningSubagents = runtime.runningSubagents;
     // ── subagent tool ──

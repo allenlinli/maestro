@@ -592,7 +592,9 @@ export function resolveResultPresentation(
 	runtimeMismatch?: string,
 ): ParentMessage {
 	const attempted = result.fallbackAttempts ?? [];
+	// weihung fork: a substituted plan keeps the model routing asked for.
 	const requestedModel =
+		result.runtimePlan?.substitution?.requested ??
 		attempted[0] ??
 		result.runtimePlan?.requestedModel ??
 		result.runtimePlan?.model;

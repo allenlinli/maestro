@@ -99,6 +99,7 @@ import {
 import { registerTaskModelTool, registerTaskModelInit } from "./task-models.ts";
 import { registerControlTools } from "./control-tools.ts";
 import {
+	announceFallbackSubstitution,
 	registerSubagentTool,
 	registerResumeTool,
 	registerSubagentCommand,
@@ -337,6 +338,13 @@ export function createPiExtension(hostOptions: PiHostOptions) {
 				},
 				hooks: {
 					onSpawned(record) {
+						// weihung fork: a replacement attempt that runs another model is
+						// said to the parent (the launch result said a first attempt's).
+						announceFallbackSubstitution(
+							runtime.liveApi,
+							runningSubagents.get(record.id),
+							record,
+						);
 						runningSubagents.set(record.id, record);
 						runtime.persistentReservations?.delete(record.id);
 						startWidgetRefresh();
