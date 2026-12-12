@@ -155,6 +155,25 @@ describe("subagent model scope refresh", () => {
 		assert.equal(scopeOf(ctx), undefined);
 	});
 
+	it("a /model default pi adds to its stale scope is no pick: the settings scope still applies", async () => {
+		// Startup scope A = {old, other}; settings become B = {other, new}.
+		const ctx = { modelRegistry, scopedModels: scoped("old", "other") };
+		await refreshSessionModelScope(
+			settings(["p/old", "p/other"]),
+			ctx,
+			{ reason: "startup" },
+			[],
+		);
+		const changed = settings(["p/other", "p/new"]);
+		await refreshSessionModelScope(changed, ctx, { reason: "reload" }, []);
+		assert.deepEqual(scopeOf(ctx), ["p/new", "p/other"]);
+		// "Set as default" p/new: pi appends it to its own (startup) scope.
+		ctx.scopedModels = [...ctx.scopedModels, { model: model("new") }];
+		assert.deepEqual(scopeOf(ctx), ["p/new", "p/other"]);
+		await refreshSessionModelScope(changed, ctx, { reason: "reload" }, []);
+		assert.deepEqual(scopeOf(ctx), ["p/new", "p/other"]);
+	});
+
 	it("leaves a --models scope to pi", async () => {
 		const ctx = { modelRegistry, scopedModels: scoped("old") };
 		await refreshSessionModelScope(

@@ -74,9 +74,31 @@ function overrideApplies(
 ): override is Override {
 	if (!override) return false;
 	const live = ctx.scopedModels;
+	if (override.base === refsKey(live))
+		return override.baseRef === undefined || override.baseRef === live;
+	return derivedFromBase(override, live);
+}
+
+/**
+ * Pi's scope grown only by models the override already allows: `/model` "set
+ * as default" appends the chosen model to pi's own (stale) scope. That is no
+ * session pick, so the settings scope still applies. A pick of the base itself
+ * (such as all models) adds nothing and is a pick.
+ */
+function derivedFromBase(
+	override: Override,
+	live: readonly { model: RoutingModel }[] | undefined,
+): boolean {
+	const refs = (live ?? []).map(({ model }) => `${model.provider}/${model.id}`);
+	const base = new Set<string>(JSON.parse(override.base));
+	const allowed = new Set(
+		override.models.map((model) => `${model.provider}/${model.id}`),
+	);
+	const added = refs.filter((ref) => !base.has(ref));
 	return (
-		override.base === refsKey(live) &&
-		(override.baseRef === undefined || override.baseRef === live)
+		added.length > 0 &&
+		[...base].every((ref) => refs.includes(ref)) &&
+		added.every((ref) => allowed.has(ref))
 	);
 }
 
