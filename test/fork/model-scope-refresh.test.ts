@@ -174,6 +174,23 @@ describe("subagent model scope refresh", () => {
 		assert.deepEqual(scopeOf(ctx), ["p/new", "p/other"]);
 	});
 
+	it("a /model default appended after enabledModels was removed leaves the session unscoped", async () => {
+		const ctx = { modelRegistry, scopedModels: scoped("old", "other") };
+		await refreshSessionModelScope(
+			settings(["p/old", "p/other"]),
+			ctx,
+			{ reason: "startup" },
+			[],
+		);
+		const removed = settings(undefined);
+		await refreshSessionModelScope(removed, ctx, { reason: "reload" }, []);
+		assert.equal(scopeOf(ctx), undefined);
+		// "Set as default" p/new: pi appends it to its own (startup) scope.
+		ctx.scopedModels = [...ctx.scopedModels, { model: model("new") }];
+		await refreshSessionModelScope(removed, ctx, { reason: "reload" }, []);
+		assert.equal(scopeOf(ctx), undefined);
+	});
+
 	it("leaves a --models scope to pi", async () => {
 		const ctx = { modelRegistry, scopedModels: scoped("old") };
 		await refreshSessionModelScope(

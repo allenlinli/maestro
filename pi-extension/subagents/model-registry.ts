@@ -98,7 +98,8 @@ function derivedFromBase(
 	return (
 		added.length > 0 &&
 		[...base].every((ref) => refs.includes(ref)) &&
-		added.every((ref) => allowed.has(ref))
+		// An override with no models is unscoped: every model is allowed.
+		(override.models.length === 0 || added.every((ref) => allowed.has(ref)))
 	);
 }
 
@@ -160,13 +161,32 @@ export function refreshSessionModelScope(
 	if (prior && prior.patterns === key && !overrideApplies(prior, ctx))
 		return undefined;
 	if (!patterns?.length) {
-		writeGlobalSlot<SettingsScope>(SETTINGS_SCOPE_KEY, {
-			piPatterns,
-			override: newOverride(ctx, key, []),
-		});
+		applyOverride(ctx, key, [], piPatterns);
 		return undefined;
 	}
 	return overrideFromPatterns(patterns, key, ctx, piPatterns);
+}
+
+/**
+ * Record the settings scope. When pi's own scope already is that scope, pi
+ * resolved from settings equal to these: record them as pi's, with no override.
+ */
+function applyOverride(
+	ctx: SessionModelContext,
+	key: string,
+	models: readonly RoutingModel[],
+	piPatterns: string | undefined,
+): void {
+	const override = newOverride(ctx, key, models);
+	const same = (a: string[], b: string[]) =>
+		a.length === b.length && a.every((ref) => b.includes(ref));
+	const refs = (list: readonly RoutingModel[]) =>
+		list.map((model) => `${model.provider}/${model.id}`);
+	const live = refs((ctx.scopedModels ?? []).map(({ model }) => model));
+	writeGlobalSlot<SettingsScope>(
+		SETTINGS_SCOPE_KEY,
+		same(live, refs(models)) ? { piPatterns: key } : { piPatterns, override },
+	);
 }
 
 async function overrideFromPatterns(
@@ -175,7 +195,6 @@ async function overrideFromPatterns(
 	ctx: SessionModelContext,
 	piPatterns: string | undefined,
 ): Promise<void> {
-	const pending = newOverride(ctx, key, []);
 	let models: RoutingModel[];
 	try {
 		// Pi resolves against its authenticated models; so does this.
@@ -193,10 +212,7 @@ async function overrideFromPatterns(
 		writeGlobalSlot<SettingsScope>(SETTINGS_SCOPE_KEY, { piPatterns });
 		return;
 	}
-	writeGlobalSlot<SettingsScope>(SETTINGS_SCOPE_KEY, {
-		piPatterns,
-		override: { ...pending, models },
-	});
+	applyOverride(ctx, key, models, piPatterns);
 }
 
 /** The session's own scope: pi's, or the one re-resolved from changed settings. */

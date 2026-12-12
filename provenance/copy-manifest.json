@@ -880,7 +880,7 @@
 			"archive": "provenance/upstream/pi-extension/subagents/model-registry.ts",
 			"owned_change": {
 				"reason": "weihung fork: the session scope follows enabledModels across /reload (refreshSessionModelScope).",
-				"blob": "221bda6ffb3894e92865a22185550039ec5d643e"
+				"blob": "1e2f489da0b4d0f784ee2ec56414ca0619fce7ad"
 			}
 		},
 		{
