@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.5.6 (2026-12-12)
+## 0.5.7 (2026-12-12)
+
+- Republishes 0.5.6, whose publish stopped at the coverage gate: the owned-file coverage line map is re-mapped (`provenance/coverage-manifest.json`). No code change from 0.5.6.
+
+## 0.5.6 (2026-12-12, not published)
 
 ### Fixes
 - The subagent model catalog follows `enabledModels` across `/reload`. Pi resolves a session's model scope only when it creates the session, so a model added to `enabledModels` stayed out of `subagents_list`, its task shortlists and the models `subagent` accepts until pi restarted. A `/reload` that finds `enabledModels` changed since Pi resolved its scope now re-resolves it with Pi's own pattern rules. A scope from `--models` stays as Pi has it. A session-only `/scoped-models` pick (all models included) stays through later reloads until the settings change again. A `/model` default that Pi appends to its old scope is no pick. So is a `/scoped-models` pick made of the old scope plus allowed models (any allowed pick when Pi started unscoped): the settings scope applies. The `herdr-agents/config.json` routing is read again at every load, as before.
