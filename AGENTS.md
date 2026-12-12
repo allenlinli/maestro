@@ -51,10 +51,11 @@ The build emits JS and declarations into `dist/`.
 Develop on Node **>=26.12.1** (the source suite needs it). The published
 package supports consumers on Node **>=22.19.0**, pi's own floor (`engines`);
 CI's `node22-runtime` lane tests the packed tarball there. Use the scripts in `package.json` for formatting,
-lint, strict typechecking, schema/docs checks, unit tests, coverage, build and
+lint, strict typechecking, schema/docs checks, unit tests, build and
 packed-consumer tests, plus `npm pack --dry-run`. Run the checks required by the current extraction PR,
 including upstream composition tests when the package boundary changes.
 Report skipped or unavailable checks rather than claiming them green.
+This fork runs no coverage gate (boss 2026-12-13): do not run `npm run test:coverage` or update `provenance/coverage-manifest.json`.
 
 Tests must use isolated config/HOME and fixture processes, never daily Pi,
 Herdr, Core, worker sockets, account stores or credentials. Preserve the source

@@ -34,7 +34,7 @@ Worktrees and placement
 
 Packaging
 - `dist/` is committed and built on `prepare`, so a Git dependency installs without lifecycle scripts.
-- Fork-owned changes are recorded in `provenance/` and the coverage and fidelity gates account for them.
+- Fork-owned changes are recorded in `provenance/` and the fidelity gates account for them.
 
 ## Development
 
@@ -83,12 +83,10 @@ entry or experimental worker entry ships here.
 
 Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`,
 `npm run test:fidelity`, `npm run check:copy-fidelity`, `npm run build`,
-`npm run check:boundaries`, `npm run test:coverage`, `npm run docs:tools:check`,
-`npm run test:package` and `npm pack --dry-run` before submission. Unit/coverage runs use an isolated HOME,
+`npm run check:boundaries`, `npm run docs:tools:check`,
+`npm run test:package` and `npm pack --dry-run` before submission. Unit runs use an isolated HOME,
 agent directory and credential-free environment; reports remain under ignored
-`evidence/`. Coverage gates every measured copied original file against its
-unchanged M1 floor (lines changed upstream after the baseline are mapped and held
-to the baseline hit rate on the same lines), not a global package threshold.
+`evidence/`. This fork runs no coverage gate: CI and publish skip `npm run test:coverage`.
 See [the extraction plan](docs/plan/extraction.md) and
 [provenance records](provenance/README.md) for pins, coverage and later gates.
 

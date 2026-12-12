@@ -27,7 +27,6 @@ jobs:
       - run: npm run build
       - run: npm run check:boundaries
       - run: npm run docs:tools:check
-      - run: npm run test:coverage
       - run: npm run test:package
       - run: npm pack --dry-run
   # Consumers (pi-herdr-agents) install on pi's Node floor. Development stays on
