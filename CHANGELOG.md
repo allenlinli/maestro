@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.8 (2026-12-14)
+
+### Fixes
+- When bundled Pi supplies a virtual module, Maestro now loads the trust lock from Pi’s own package. Child sessions can start without installing another copy of Pi or bundling a lock library. Thanks to [Allen](https://github.com/wayne930242/maestro/pull/1) for reporting the failure and contributing the regression test.
+
 ## 0.5.7 (2026-12-12)
 
 - Republishes 0.5.6, whose publish stopped at the coverage gate: the owned-file coverage line map is re-mapped (`provenance/coverage-manifest.json`). No code change from 0.5.6.
