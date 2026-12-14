@@ -1066,6 +1066,7 @@
 		"test/copy-fidelity.test.ts",
 		"test/scaffold.test.ts",
 		"test/trust-loading.mjs",
+		"test/startup-trust-settings.test.mjs",
 		"test/test-migration.test.ts",
 		"test/maestro/core-roles-config.test.ts",
 		"test/maestro/deadline.test.ts",

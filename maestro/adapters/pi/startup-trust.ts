@@ -68,6 +68,18 @@ function lockTrustStore(agentDir: string, file: string): () => void {
 	}
 }
 
+/** Name a settings failure by its error code or kind, never its text: Node's
+ * JSON.parse message quotes the settings it rejects. */
+function settingsFailure(error: Error): string {
+	const code =
+		"code" in error &&
+		Object.prototype.toString.call(error.code) === "[object String]"
+			? String(error.code)
+			: "";
+	if (/^E[A-Z0-9_]{1,40}$/.test(code)) return code;
+	return error instanceof SyntaxError ? "invalid JSON" : "unreadable";
+}
+
 /** Pi exposes get/set but not set-if-undecided. Recheck and edit a private copy
  * with Pi's store under the real store's lock; publish only the completed edit. */
 export function trustPiLaunch(
@@ -89,13 +101,23 @@ export function trustPiLaunch(
 	const refused = `Pi project trust refused for ${path}; existing decision retained`;
 	const decision = new pi.ProjectTrustStore(agentDir).get(path);
 	if (decision !== null) return decision ? undefined : refused;
-	const policy = pi.SettingsManager.create(path, agentDir, {
+	const settings = pi.SettingsManager.create(path, agentDir, {
 		projectTrusted: false,
-	}).getDefaultProjectTrust?.();
+	});
+	const policy = settings.getDefaultProjectTrust?.();
 	if (policy !== "ask")
 		return policy === "never"
 			? `Pi project trust refused for ${path}; defaultProjectTrust=never`
 			: undefined;
+	// Pi falls back to "ask" when it cannot read or parse its global settings and
+	// reports that only through drainErrors(). A fallback is not the user's
+	// policy: record nothing, and stop this launch. A missing file is no error.
+	const [unread] = settings.drainErrors();
+	if (unread)
+		throw new Error(
+			`Pi project trust not recorded for ${path}: cannot read Pi's ${unread.scope} settings ${unread.path ?? join(agentDir, "settings.json")}: ${settingsFailure(unread.error)}`,
+			{ cause: unread.error },
+		);
 	const file = join(agentDir, "trust.json");
 	const release = lockTrustStore(agentDir, file);
 	try {

@@ -92,6 +92,16 @@ for (const [name, adapter] of [
 		assert.match(launch(), /refused/);
 		assert.equal(readFileSync(file, "utf8"), refusal);
 	});
+
+	test(`${name} Pi records no trust when it cannot read its settings`, () => {
+		const { dir, cwd, file } = project(`${name} unreadable`);
+		const settings = join(dir, "settings.json");
+		writeFileSync(settings, '{"defaultProjectTrust": "never",');
+		assert.throws(() => adapter.trustPiLaunch(dir, cwd), {
+			message: `Pi project trust not recorded for ${cwd}: cannot read Pi's global settings ${settings}: invalid JSON`,
+		});
+		assert(!existsSync(file));
+	});
 }
 
 // Open the race only after Pi has released its initial read lock. The staged

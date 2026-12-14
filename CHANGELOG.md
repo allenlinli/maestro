@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Maestro no longer records project trust for a Pi child when Pi cannot read or parse its global `settings.json`. Pi then falls back to `defaultProjectTrust: ask` and reports the failure only through `drainErrors()`, so a launch could record trust that the user's own setting, perhaps `never`, refuses. Maestro now records nothing and stops the launch with `Pi project trust not recorded for <dir>: cannot read Pi's global settings <path>: <reason>`. The reason is the error code (such as `EACCES`), `invalid JSON` or `unreadable`, never the file's text, which can hold keys. A missing settings file is still Pi's `ask` default, and saved decisions, `always` and `never` behave as before.
+
 ## 0.5.8 (2026-12-14)
 
 ### Fixes
