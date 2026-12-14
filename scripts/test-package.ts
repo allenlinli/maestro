@@ -443,7 +443,13 @@ try {
 		"LICENSE",
 		"README.md",
 		"dist",
+		"node_modules",
 		"package.json",
+	]);
+	assert.deepEqual(readdirSync(join(installed, "node_modules")).sort(), [
+		"graceful-fs",
+		"proper-lockfile",
+		"signal-exit",
 	]);
 	assert(existsSync(join(installed, "dist/maestro/engine.js")));
 	assert(!existsSync(join(installed, "test")));
@@ -518,7 +524,8 @@ assert(pkg.exports["./engine"]);
 assert(pkg.exports["./testing"]);
 assert(!Object.keys(pkg.exports).some(name => name.includes("*")));
 assert.equal(pkg.pi, undefined);
-assert.equal(pkg.dependencies, undefined);
+assert.deepEqual(pkg.dependencies, { "proper-lockfile": "4.1.2" });
+assert.deepEqual(pkg.bundleDependencies, ["proper-lockfile"]);
 for (const name of Object.keys(pkg.exports)) {
  const specifier = name === "." ? "@weihung1017/maestro" : "@weihung1017/maestro/" + name.slice(2);
  assert(import.meta.resolve(specifier).includes("node_modules/@weihung1017/maestro/"));

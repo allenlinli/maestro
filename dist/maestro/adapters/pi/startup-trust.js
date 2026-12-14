@@ -2,9 +2,9 @@ import { closeSync, constants, copyFileSync, existsSync, fstatSync, ftruncateSyn
 import { createRequire } from "node:module";
 import { isAbsolute, join, relative, sep } from "node:path";
 import * as pi from "@earendil-works/pi-coding-agent";
-/** The peer's own lock, with the same lock path and retry window as ProjectTrustStore. */
+/** Share ProjectTrustStore's lock path and retry window even when Pi is virtual. */
 function lockTrustStore(agentDir, file) {
-    const require = createRequire(import.meta.resolve("@earendil-works/pi-coding-agent"));
+    const require = createRequire(import.meta.url);
     const lock = require("proper-lockfile");
     for (let attempt = 1;; attempt++) {
         try {
