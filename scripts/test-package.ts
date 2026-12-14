@@ -81,6 +81,75 @@ function declarationPeers(file: string, seen = new Set<string>()): Set<string> {
 	return peers;
 }
 
+/** The bundled CLI supplies virtual modules to an extension with no on-disk peers. */
+function virtualPiConsumer(): void {
+	const pi = resolve(
+		process.env.MAESTRO_TEST_PI_DIR ??
+			join(root, "node_modules/@earendil-works/pi-coding-agent"),
+	);
+	const pkg = parseJson(readFileSync(join(pi, "package.json"), "utf8"), "Pi");
+	assert.equal(pkg.name, "@earendil-works/pi-coding-agent");
+	assert.equal(pkg.bin.pi, "dist/bundle/cli.js");
+	const agent = join(fixture, "virtual agent");
+	const extension = join(fixture, "launch-extension.mjs");
+	for (const path of ["scripts/packed-pi-launch.mjs", "config.json.example"])
+		cpSync(join(root, path), join(fixture, basename(path)));
+	writeFileSync(
+		extension,
+		`
+import { writeFileSync } from "node:fs";
+import { VERSION } from "@earendil-works/pi-coding-agent";
+import { launch } from "./packed-pi-launch.mjs";
+export default function (pi) {
+ pi.on("session_start", async (event, ctx) => {
+  try {
+   await launch();
+   writeFileSync("launch-result", event.reason + " " + VERSION);
+  } catch (error) {
+   writeFileSync("launch-result", error.stack);
+  } finally {
+   ctx.shutdown();
+  }
+ });
+}
+`,
+	);
+	const output = execFileSync(
+		process.execPath,
+		[
+			join(pi, pkg.bin.pi),
+			"--mode",
+			"rpc",
+			"--offline",
+			"--no-session",
+			"--no-extensions",
+			"--no-mcp",
+			"--no-skills",
+			"--no-context-files",
+			"--no-prompt-templates",
+			"--no-themes",
+			"-e",
+			extension,
+		],
+		{
+			cwd: fixture,
+			env: { ...env, PI_CODING_AGENT_DIR: agent },
+			encoding: "utf8",
+			timeout: 30_000,
+		},
+	);
+	const result = join(fixture, "launch-result");
+	assert(existsSync(result), `Bundled Pi did not run session_start: ${output}`);
+	assert.equal(readFileSync(result, "utf8"), `startup ${pkg.version}`);
+	assert.deepEqual(
+		parseJson(readFileSync(join(agent, "trust.json"), "utf8"), "Pi trust"),
+		{ [join(fixture, "run dir")]: true },
+	);
+	console.log(
+		`Bundled Pi ${pkg.version}: offline session_start launched the installed runtime with virtual peers and trusted only the child cwd.`,
+	);
+}
+
 /**
  * A host that provides the optional peers (its own node_modules holds Pi and
  * TypeBox, as Pi's install does) loads every Pi entry from the installed JS,
@@ -131,13 +200,16 @@ function piConsumer(
 			readFileSync(join(root, "scripts/capture-child-entry.ts"), "utf8"),
 		),
 	);
+	cpSync(
+		join(root, "scripts/packed-pi-launch.mjs"),
+		join(consumer, "packed-pi-launch.mjs"),
+	);
 	writeFileSync(
 		join(consumer, "pi-consumer.js"),
 		`
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { existsSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import piExports from "./pi-exports.json" with { type: "json" };
 assert(!process.execArgv.some(arg => /loader|strip-types|import/.test(arg)));
 for (const name of piExports) {
@@ -166,46 +238,8 @@ assert.equal(compat.default, createPiExtension);
 assert.deepEqual(Object.keys(compat).sort(), ["cleanupSubagentsForShutdown", "createPiExtension", "default", "hasWorkingSubagents", "selectCompletionApi", "shouldAdvanceToFallback", "shouldDeliverSubagentCompletion", "shouldPreserveSubagentsOnShutdown"]);
 for (const name of Object.keys(compat)) if (name !== "default") assert.equal(compat[name], helpers[name], name);
 assert.equal("__test__" in compat, false);
-const { createDefaultRunSession } = await import("@weihung1017/maestro/runtime");
-const { FakeSurfaceProvider } = await import("@weihung1017/maestro/testing");
-const dir = join(process.cwd(), "run dir");
-mkdirSync(join(dir, "sessions"), { recursive: true });
-const parent = join(dir, "parent.jsonl");
-writeFileSync(parent, JSON.stringify({ type: "session", version: 3, id: "parent", cwd: dir }) + "\\n");
-const paneConfig = { mode: "tab", direction: "right", maxPerTab: 4 };
-const snapshot = {
- parent: { cwd: dir, invocationCwd: dir, sessionFile: parent, sessionId: "parent", sessionDir: join(dir, "sessions"), agentDir: dir },
- parentRuntime: { provider: "test", modelId: "one", thinking: "high" },
- paneConfig,
- modelRegistry: { find: (p, id) => ({ provider: p, id, reasoning: true }), available: () => [], hasConfiguredAuth: () => true, supportedThinkingLevels: () => ["off", "high"], clampThinkingLevel: (_m, level) => level },
-};
-const base = {
- configDir: dir, configExamplePath: join(process.cwd(), "config.json.example"), forcePolling: false, roles: [],
- getLaunchSnapshot: () => snapshot, hooks: { onSettled() {} },
- persistent: { send: () => ({ error: "fixture" }), stop: () => ({ error: "fixture" }), drain() {} },
-};
-assert.throws(() => createDefaultRunSession(base), /^Error: Pi run session requires a host surface binding$/);
-const launches = [];
-let owners = 0;
-const hostSurface = {
- resolve: () => ({ backend: "legacy" }),
- createProvider: () => { owners++; return new FakeSurfaceProvider(); },
- createLaunchProvider: () => { const provider = new FakeSurfaceProvider(); launches.push(provider); return provider; },
-};
-const session = createDefaultRunSession({ ...base, hostSurface, platform: "linux" });
-const plan = { provider: "test", modelId: "one", model: "test/one", thinking: "high", modelSource: "request", thinkingSource: "parent" };
-const handle = await session.spawnPi({
- task: { id: "smoke", name: "child", prompt: "bounded", role: "", cwd: dir, behavior: { autoExit: true, persistent: false } },
- role: { name: "", version: "1", description: "fixture", systemPrompt: "", allowedTools: [] },
- plans: [plan], resolved: {},
- identity: { id: "public-smoke", logicalId: "logical-smoke", generationId: "generation-smoke", taskId: "inbox-smoke" },
-});
-assert.equal(owners, 1);
-assert.equal(launches.length, 1);
-const [command] = launches[0].commands(handle.surfaceId);
-assert(command.includes(" -e '" + DEFAULT_CHILD_ENTRY_PATH + "' "), command);
-assert.equal((await session.cancel("smoke")).status, "confirmed");
-await session.shutdown("quit");
+const { launch } = await import("./packed-pi-launch.mjs");
+await launch();
 `,
 	);
 	run(process.execPath, ["pi-consumer.js"], consumer);
@@ -435,6 +469,7 @@ try {
 	const installed = join(fixture, "node_modules/@weihung1017/maestro");
 	assert(!existsSync(join(fixture, "node_modules/@earendil-works")));
 	assert(!existsSync(join(fixture, "node_modules/@sinclair")));
+	assert(!existsSync(join(fixture, "node_modules/proper-lockfile")));
 	assert.equal(
 		readFileSync(join(installed, "LICENSE"), "utf8"),
 		readFileSync(join(root, "LICENSE"), "utf8"),
@@ -594,6 +629,7 @@ assert.equal((await completion).outcome, "completed");
 	console.log(
 		`Packed JS generic-owner lifecycle, ${Object.keys(pkg.exports).length} finite exports (${piExports.length} Pi entries refuse without peers; ${typeExports.length} need peer types), peer-free strict Promise consumer (Node dev types supplied), maps, license and discovery allowlist: passed.`,
 	);
+	virtualPiConsumer();
 	piConsumer(fixture, join(fixture, tarballs[0]), piExports, typeExports);
 } finally {
 	rmSync(fixture, { recursive: true, force: true });

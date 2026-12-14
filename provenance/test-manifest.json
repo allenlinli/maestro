@@ -1065,6 +1065,7 @@
 	"maestro_unit_entries": [
 		"test/copy-fidelity.test.ts",
 		"test/scaffold.test.ts",
+		"test/trust-loading.mjs",
 		"test/test-migration.test.ts",
 		"test/maestro/core-roles-config.test.ts",
 		"test/maestro/deadline.test.ts",

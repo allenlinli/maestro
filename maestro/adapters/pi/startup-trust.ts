@@ -16,14 +16,31 @@ import {
 	writeSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import * as pi from "@earendil-works/pi-coding-agent";
+
+/** Bundled Pi supplies a virtual peer, not a resolvable import from Maestro. */
+function piLockRequire() {
+	const peer = "@earendil-works/pi-coding-agent";
+	// PI_PACKAGE_DIR relocates assets, not code. With an override, require
+	// an independently resolvable peer just as an ordinary Node host does.
+	const dir = process.env.PI_PACKAGE_DIR ? undefined : pi.getPackageDir?.();
+	if (
+		dir === dirname(process.execPath) ||
+		process.getBuiltinModule("node:sea")?.isSea()
+	)
+		throw new Error("Cannot locate Pi's trust lock in a standalone executable");
+	if (!dir) return createRequire(import.meta.resolve(peer));
+	const manifest = join(dir, "package.json");
+	const pkg = JSON.parse(readFileSync(manifest, "utf8"));
+	if (pkg.name !== peer || !pkg.dependencies?.["proper-lockfile"])
+		throw new Error(`Cannot verify Pi's trust lock dependency in ${manifest}`);
+	return createRequire(manifest);
+}
 
 /** The peer's own lock, with the same lock path and retry window as ProjectTrustStore. */
 function lockTrustStore(agentDir: string, file: string): () => void {
-	const require = createRequire(
-		import.meta.resolve("@earendil-works/pi-coding-agent"),
-	);
+	const require = piLockRequire();
 	const lock: {
 		lockSync(
 			dir: string,

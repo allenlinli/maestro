@@ -27,7 +27,13 @@ jobs:
       - run: npm run build
       - run: npm run check:boundaries
       - run: npm run docs:tools:check
+      # Keep the bundled host outside the consumer's resolution tree. The Node
+      # 22 lane below uses the locked development host instead.
+      - name: Install the bundled Pi 1.10.0 test host
+        run: npm install --prefix "$RUNNER_TEMP/virtual-pi" --ignore-scripts --no-save --no-audit --no-fund @earendil-works/pi-coding-agent@1.10.0
       - run: npm run test:package
+        env:
+          MAESTRO_TEST_PI_DIR: ${{ runner.temp }}/virtual-pi/node_modules/@earendil-works/pi-coding-agent
       - run: npm pack --dry-run
   # Consumers (pi-herdr-agents) install on pi's Node floor. Development stays on
   # Node 26 (the source suite relies on Node 26 test-runner and type-stripping
